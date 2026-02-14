@@ -1,0 +1,278 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For My Queen ❤️</title>
+
+<style>
+:root { --pink:#ff4d6d; --rose:#a4133c; --dark:#1a0005; }
+
+body{
+margin:0;
+background:var(--dark);
+color:white;
+font-family:'Segoe UI',sans-serif;
+text-align:center;
+overflow:hidden;
+height:100vh;
+}
+
+.screen{
+display:none;
+height:100vh;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+padding:20px;
+box-sizing:border-box;
+}
+
+.active{display:flex;animation:fadeIn 0.8s ease-in;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+.btn-wrap{display:flex;gap:15px;margin-top:30px;}
+
+button{
+padding:15px 30px;
+background:linear-gradient(45deg,var(--pink),var(--rose));
+color:white;
+border:none;
+border-radius:50px;
+font-size:1.1rem;
+font-weight:bold;
+cursor:pointer;
+box-shadow:0 5px 15px rgba(255,77,109,0.3);
+min-width:120px;
+}
+
+#noBtn{background:#444;position:relative;}
+
+#game-canvas{
+background:rgba(255,255,255,0.05);
+border:2px solid var(--pink);
+border-radius:20px;
+margin:20px;
+}
+
+.card-grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:8px;
+max-width:360px;
+margin-top:15px;
+}
+
+.card{
+width:75px;height:100px;
+position:relative;
+transform-style:preserve-3d;
+transition:transform 0.6s;
+cursor:pointer;
+}
+
+.card.flipped{transform:rotateY(180deg);}
+
+.card-face{
+position:absolute;
+width:100%;height:100%;
+backface-visibility:hidden;
+display:flex;align-items:center;justify-content:center;
+border-radius:12px;font-weight:bold;
+}
+
+.card-back{background:var(--pink);color:white;font-size:1.8rem;border:2px solid white;}
+.card-front{background:white;color:var(--rose);transform:rotateY(180deg);border:2px solid var(--pink);}
+
+.confetti{
+position:fixed;
+top:-10px;
+animation:fall linear forwards;
+pointer-events:none;
+}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg);}}
+
+/* Photo */
+.queen-photo{
+width:220px;height:220px;
+object-fit:cover;border-radius:50%;
+margin:20px 0;
+border:5px solid var(--pink);
+box-shadow:0 0 30px rgba(255,77,109,0.8);
+animation:glow 2s infinite alternate;
+}
+@keyframes glow{
+from{box-shadow:0 0 15px rgba(255,77,109,0.5);}
+to{box-shadow:0 0 40px rgba(255,77,109,1);}
+}
+
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" loop>
+<source src="https://docs.google.com/uc?export=download&id=1bOKIVilG_bysrAmInu0cp16MFS9BvZC8" type="audio/mpeg">
+</audio>
+
+<!-- SCREEN 1 -->
+<div id="screen1" class="screen active">
+<div style="font-size:80px;">👑</div>
+<h1>
+Will You Be My Valentine, My Queen? 👑❤️  
+<br><br>
+Warning: Agar YES nahi bola toh main roz good morning shayari bhejunga 😌😂
+</h1>
+<div class="btn-wrap">
+<button onclick="startExperience()">YES! 💖</button>
+<button id="noBtn" onmouseover="moveNo()" ontouchstart="moveNo()">Try Catch Me 😜</button>
+</div>
+</div>
+
+<!-- SCREEN 2 -->
+<div id="screen2" class="screen">
+<h1 style="color:var(--pink);">Catch 14 Hearts!</h1>
+<p>Catch 14 hearts warna main jealous ho jaunga 😏❤️</p>
+<div style="font-size:1.4rem;">Score: <span id="score">0</span> / 14</div>
+<canvas id="game-canvas" width="350" height="400"></canvas>
+</div>
+
+<!-- SCREEN 3 -->
+<div id="screen3" class="screen">
+<h1 style="color:#ffb3c1;">Find the Secret Message</h1>
+<p>Found: <span id="foundCount">0</span> / 3</p>
+<div class="card-grid" id="cardGrid"></div>
+</div>
+
+<!-- SCREEN 4 -->
+<div id="screen4" class="screen">
+<div style="font-size:60px;">💍</div>
+<h1 style="color:var(--pink);">YAYYY My Queen! 🥰👑</h1>
+
+<img src="queen.jpg" class="queen-photo">
+
+<p>
+I love you forever, My Queen! ❤️✨  
+<br><br>
+Aur haan... agar kabhi mujhse gussa hui na...  
+toh yaad rakhna main cute hoon 😌😂
+</p>
+
+<p id="typingText" style="margin-top:20px;font-size:1.1rem;color:#ffb3c1;"></p>
+</div>
+
+<script>
+const canvas=document.getElementById('game-canvas');
+const ctx=canvas.getContext('2d');
+const music=document.getElementById('bgMusic');
+let score=0,hearts=[],gameActive=false;
+
+function moveNo(){
+const noBtn=document.getElementById('noBtn');
+noBtn.style.position='fixed';
+noBtn.style.left=Math.random()*(window.innerWidth-120)+'px';
+noBtn.style.top=Math.random()*(window.innerHeight-50)+'px';
+}
+
+function startExperience(){
+music.play().catch(()=>{});
+showScreen('screen2');
+gameActive=true;
+gameLoop();
+}
+
+function gameLoop(){
+if(!gameActive)return;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+if(Math.random()<0.05)
+hearts.push({x:Math.random()*(canvas.width-35),y:-30,speed:Math.random()*2+3});
+
+hearts.forEach((h,i)=>{
+h.y+=h.speed;
+ctx.font="35px serif";
+ctx.fillText("❤️",h.x,h.y);
+if(h.y>canvas.height)hearts.splice(i,1);
+});
+
+if(score>=14){gameActive=false;setTimeout(setupCards,600);}
+requestAnimationFrame(gameLoop);
+}
+
+canvas.addEventListener('mousedown',(e)=>{
+const rect=canvas.getBoundingClientRect();
+const mouseX=e.clientX-rect.left;
+const mouseY=e.clientY-rect.top;
+
+hearts.forEach((h,i)=>{
+if(Math.abs(mouseX-h.x)<45 && Math.abs(mouseY-h.y)<45){
+hearts.splice(i,1);
+score++;
+document.getElementById('score').innerText=score;
+}
+});
+});
+
+function setupCards(){
+showScreen('screen3');
+const grid=document.getElementById('cardGrid');
+grid.innerHTML="";
+const contents=["I","LOVE","YOU","❤️","❤️","❤️","❤️","❤️","❤️","❤️","❤️","❤️","❤️","❤️"];
+contents.sort(()=>Math.random()-0.5);
+
+contents.forEach(content=>{
+const card=document.createElement('div');
+card.className='card';
+card.innerHTML=`<div class="card-face card-back">?</div>
+<div class="card-face card-front">${content}</div>`;
+
+card.onclick=function(){
+if(!this.classList.contains('flipped')){
+this.classList.add('flipped');
+if(content!=="❤️"){
+let fc=document.getElementById('foundCount');
+fc.innerText=parseInt(fc.innerText)+1;
+}
+if(parseInt(document.getElementById('foundCount').innerText)===3){
+setTimeout(()=>{
+showScreen('screen4');
+setInterval(createConfetti,150);
+typeMessage();
+},1500);
+}
+}
+};
+grid.appendChild(card);
+});
+}
+
+function createConfetti(){
+const c=document.createElement('div');
+c.className='confetti';
+c.innerHTML='❤️';
+c.style.left=Math.random()*100+'vw';
+c.style.fontSize=Math.random()*20+15+'px';
+c.style.animationDuration=Math.random()*3+2+'s';
+document.body.appendChild(c);
+setTimeout(()=>c.remove(),4000);
+}
+
+function typeMessage(){
+const text="Tum meri life ki WiFi ho... bina tumhare connection weak ho jata hai 😜❤️";
+let i=0;
+function type(){
+if(i<text.length){
+document.getElementById("typingText").innerHTML+=text.charAt(i);
+i++;
+setTimeout(type,50);
+}
+}
+type();
+}
+
+function showScreen(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+</script>
+
+</body>
+</html>
